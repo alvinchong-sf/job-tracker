@@ -1,0 +1,51 @@
+# `docker compose up --build` -> db, then migrations, then the API with hot reload.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: jt
+      POSTGRES_PASSWORD: jt
+      POSTGRES_DB: jt
+    ports: ["5432:5432"] # so you can still use psql / Drizzle Studio from the host
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jt -d jt"]
+      interval: 2s
+      retries: 15
+
+  migrate: # applies migrations, then creates/resets the demo account
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: dev }
+    command: ["sh", "-c", "pnpm db:migrate && pnpm db:seed"]
+    # Dev-only defaults so a fresh clone runs with zero setup. Override any of
+    # these in a root .env file (compose reads it automatically).
+    environment: &api-env
+      DATABASE_URL: postgres://jt:jt@db:5432/jt
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-secret-not-for-production-use}
+      BETTER_AUTH_URL: http://localhost:3000
+      WEB_ORIGIN: http://localhost:5173
+      OWNER_EMAIL: ${OWNER_EMAIL:-you@example.com}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-dev-only-demo-password-change-me}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: # mounted like the api's, so migration + seed edits apply without --build
+      - ./apps/api/drizzle:/repo/apps/api/drizzle
+      - ./apps/api/src:/repo/apps/api/src
+      - ./packages/shared/src:/repo/packages/shared/src
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: dev }
+    environment:
+      <<: *api-env
+      PORT: 3000
+    ports: ["3000:3000"]
+    volumes: # hot reload: edit on your Mac, tsx restarts inside the container
+      - ./apps/api/src:/repo/apps/api/src
+      - ./packages/shared/src:/repo/packages/shared/src
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:

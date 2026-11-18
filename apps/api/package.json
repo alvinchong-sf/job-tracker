@@ -1,0 +1,34 @@
+{
+  "name": "@jt/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:studio": "drizzle-kit studio",
+    "dev": "tsx watch src/server.ts",
+    "build": "node build.mjs",
+    "start": "node dist/server.js",
+    "db:seed": "tsx src/db/seed-demo.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
+    "@better-auth/drizzle-adapter": "^1.7.26",
+    "@jt/shared": "workspace:*",
+    "better-auth": "^1.7.26",
+    "drizzle-orm": "^0.45.0",
+    "express": "^5",
+    "pg": "^8.13.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/pg": "^8.11.0",
+    "drizzle-kit": "^0.31.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.0"
+  }
+}

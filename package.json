@@ -1,0 +1,20 @@
+{
+  "name": "job-tracker",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "docker compose up -d db",
+    "db:generate": "pnpm --filter @jt/api db:generate",
+    "db:migrate": "pnpm --filter @jt/api db:migrate",
+    "up": "docker compose up --build",
+    "down": "docker compose down"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
