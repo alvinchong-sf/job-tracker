@@ -3,3 +3,5 @@ dist
 .env
 .output
 .wxt
+jar
+capture.json
