@@ -5,3 +5,4 @@ dist
 .wxt
 jar
 capture.json
+.env.example
