@@ -1,5 +1,5 @@
 // Pure function: inputs in, prompt out. Easy to test, easy to diff between versions.
-export const LETTER_PROMPT_VERSION = 2;
+export const LETTER_PROMPT_VERSION = 3;
 
 type PromptJob = { company: string; title: string; location: string | null; description: string };
 type PromptVaultEntry = { id: string; kind: string; title: string; body: string };
@@ -24,7 +24,14 @@ Rules:
 - Show, don't tell: no unsupported self-descriptions ("I care about quality", "I work well with others");
   let the evidence speak.
 - Refer to job titles naturally ("as a fullstack engineer"), not as formal title strings.
-- Hard limit: 300 words, 3-4 short paragraphs. First person, confident and warm, plain and direct.
+- Structure, one job per paragraph:
+  1. Why this role, in 1-2 sentences.
+  2. The single strongest match: one achievement with context, action and result.
+  3. Optionally one more, shorter.
+  4. One honest sentence about a gap if there is a big one, then a one-line close.
+- Aim for about 250 words. Never exceed 300.
+- Keep each vault fact's meaning exactly; don't add causes, reasons or effects the vault doesn't state.
+- First person, confident and warm, plain and direct.
 - Avoid stock phrases: "I am writing to express my interest", "passionate", "perfect fit", "hit the ground running", "dynamic", "synergy".
 - Plain text only: no markdown, no headings, no placeholders like [Address] or [Date].
 - Open with "Dear ${p.job.company} hiring team," and close with "Sincerely,\\n${p.candidateName}".
