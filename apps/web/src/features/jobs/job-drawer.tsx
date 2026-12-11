@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
 import { daysSince, formatSalary } from "@/lib/utils";
 import { useBoard, useCloseJob, useJob, useJobHistory, useMoveJob, type HistoryEntry } from "./queries";
+import { CoverLetterSection } from "@/features/letters/cover-letter-section";
 
 export const OUTCOME_STYLE: Record<JobOutcome, { label: string; variant: "success" | "danger" | "secondary" | "warning" }> = {
   offer: { label: "Offer", variant: "success" },
@@ -142,6 +143,8 @@ function DrawerBody({ jobId, onClosedJob }: { jobId: string; onClosedJob: () => 
             View original posting <ExternalLink className="size-3.5" />
           </a>
         )}
+
+        <CoverLetterSection jobId={jobId} />
 
         <section>
           <h3 className="mb-3 text-sm font-semibold">Timeline</h3>

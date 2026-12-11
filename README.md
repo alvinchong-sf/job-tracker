@@ -71,9 +71,15 @@ DATABASE_URL=postgres://jt:jt@localhost:5432/jt pnpm --filter @jt/api dev
 | POST | `/jobs/:id/close` | `{ outcome: offer, rejected, ghosted or withdrawn }` -> leaves board |
 | GET | `/jobs/archive?cursor=` | Closed jobs, newest first |
 | GET | `/jobs/:id`, `/jobs/:id/history` | Full job, stage timeline |
+| POST | `/jobs/bulk/move`, `/jobs/bulk/close` | `{ jobIds, stageId }` / `{ jobIds, outcome }`, all-or-nothing, max 100 |
+| GET, POST, PUT, DELETE | `/vault`, `/vault/:id` | Career vault entries (the only facts letters may use) |
+| POST | `/jobs/:id/cover-letters` | `{ instructions? }` -> streams NDJSON: `delta`... then `done` (or `error`) |
+| GET | `/jobs/:id/cover-letters` | Every version, newest first |
+| POST | `/documents/:id/edits` | `{ content }` -> your edit saved as a new version |
 
-Extraction uses `claude-haiku-5-5` (override with `EXTRACTION_MODEL`). The demo account is
-capped at `DEMO_DAILY_EXTRACTIONS` (25) per day.
+Extraction uses `claude-haiku-5-5` (`EXTRACTION_MODEL`); cover letters use `claude-sonnet-5-5`
+(`GENERATION_MODEL`). The demo account is capped at `DEMO_DAILY_EXTRACTIONS` (25) and
+`DEMO_DAILY_GENERATIONS` (10) per day. Without `ANTHROPIC_API_KEY`, local runs use fakes.
 
 ## Schema changes
 Edit a `*.schema.ts`, then `pnpm db:generate` (writes new SQL to `apps/api/drizzle`,

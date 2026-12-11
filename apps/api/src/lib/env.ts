@@ -16,6 +16,8 @@ export const env = z
     ANTHROPIC_API_KEY: z.string().optional(),
     EXTRACTION_MODEL: z.string().default("claude-haiku-5-5"), // cheap + fast; extraction is its job
     DEMO_DAILY_EXTRACTIONS: z.coerce.number().int().default(25),
+    GENERATION_MODEL: z.string().default("claude-sonnet-5-5"), // writing quality matters more here
+    DEMO_DAILY_GENERATIONS: z.coerce.number().int().default(10),
   })
   // No key in production is a misconfiguration, not a reason to silently fake.
   .refine((e) => e.NODE_ENV !== "production" || !!e.ANTHROPIC_API_KEY, {
