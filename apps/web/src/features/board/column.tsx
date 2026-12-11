@@ -12,6 +12,7 @@ export function Column({ column }: { column: BoardColumn }) {
   const ref = useRef<HTMLDivElement>(null);
   const [isOver, setIsOver] = useState(false);
   const loadMore = useLoadMoreColumn();
+  const columnIds = column.cards.map((c) => c.id);
 
   useEffect(() => {
     const el = ref.current!;
@@ -39,7 +40,7 @@ export function Column({ column }: { column: BoardColumn }) {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-        {column.cards.map((card) => <JobCardView key={card.id} card={card} />)}
+        {column.cards.map((card) => <JobCardView key={card.id} card={card} columnIds={columnIds} />)}
 
         {column.count === 0 && (
           <div className="grid h-24 place-items-center rounded-lg border-2 border-dashed text-xs text-muted-foreground">

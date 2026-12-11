@@ -68,6 +68,14 @@ export type MoveJobInput = z.infer<typeof MoveJobInput>;
 export const CloseJobInput = z.object({ outcome: JobOutcome });
 export type CloseJobInput = z.infer<typeof CloseJobInput>;
 
+/** Bulk actions are all-or-nothing: one bad id and nothing changes. */
+export const MAX_BULK = 100;
+const JobIds = z.array(z.uuid()).min(1).max(MAX_BULK);
+export const BulkMoveInput = z.object({ jobIds: JobIds, stageId: z.uuid() });
+export type BulkMoveInput = z.infer<typeof BulkMoveInput>;
+export const BulkCloseInput = z.object({ jobIds: JobIds, outcome: JobOutcome });
+export type BulkCloseInput = z.infer<typeof BulkCloseInput>;
+
 export const UpdateJobInput = Job.pick({
   notes: true, company: true, title: true, location: true,
 }).partial();

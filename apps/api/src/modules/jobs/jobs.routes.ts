@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CloseJobInput, ExtractedJob, MoveJobInput } from "@jt/shared";
+import { BulkCloseInput, BulkMoveInput, CloseJobInput, ExtractedJob, MoveJobInput } from "@jt/shared";
 import { parse } from "../../lib/http.js";
 import type { JobsService } from "./jobs.service.js";
 
@@ -29,6 +29,9 @@ export function jobsRouter(jobs: JobsService): ExpressRouter {
     const { cursor } = parse(Cursor, req.query);
     res.json(await jobs.archive(uid(req), cursor));
   });
+  // Bulk routes BEFORE /jobs/:id/..., or "bulk" would be matched as a job id.
+  r.post("/jobs/bulk/move", async (req, res) => void res.json(await jobs.bulkMove(uid(req), parse(BulkMoveInput, req.body))));
+  r.post("/jobs/bulk/close", async (req, res) => void res.json(await jobs.bulkClose(uid(req), parse(BulkCloseInput, req.body))));
   r.post("/jobs", async (req, res) => void res.status(201).json(await jobs.create(uid(req), parse(CreateJobInput, req.body))));
   r.get("/jobs/:id", async (req, res) => void res.json(await jobs.get(uid(req), parse(Id, req.params).id)));
   r.get("/jobs/:id/history", async (req, res) => void res.json(await jobs.history(uid(req), parse(Id, req.params).id)));

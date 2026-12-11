@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, max, min, or, sql } from "drizzle-orm";
-import { DEFAULT_STAGES, type CloseJobInput, type ExtractedJob, type JobCard, type MoveJobInput } from "@jt/shared";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, max, min, or, sql } from "drizzle-orm";
+import { DEFAULT_STAGES, type BulkCloseInput, type BulkMoveInput, type CloseJobInput, type ExtractedJob, type JobCard, type MoveJobInput } from "@jt/shared";
 import type { Db } from "../../db/client.js";
 import { cursor, HttpError } from "../../lib/http.js";
 import { jobs, stageChanges, stages } from "./jobs.schema.js";
@@ -28,6 +28,22 @@ export function createJobsService(db: Db) {
     const [row] = await tx.select().from(stages).where(and(eq(stages.id, stageId), eq(stages.userId, userId)));
     if (!row) throw new HttpError(404, "stage_not_found");
     return row;
+  }
+
+  /**
+   * Lock every job in the request, in board order. Throws unless ALL of them exist,
+   * belong to this user, and are still active: bulk actions never half-apply.
+   */
+  async function lockActiveJobs(tx: Tx, userId: string, jobIds: string[]) {
+    const ids = [...new Set(jobIds)];
+    const rows = await tx.select({ id: jobs.id, stageId: jobs.stageId, outcome: jobs.outcome, stagePos: stages.position, position: jobs.position })
+      .from(jobs).innerJoin(stages, eq(stages.id, jobs.stageId))
+      .where(and(eq(jobs.userId, userId), inArray(jobs.id, ids)))
+      .orderBy(asc(stages.position), asc(jobs.position))
+      .for("update", { of: jobs });
+    if (rows.length !== ids.length) throw new HttpError(404, "job_not_found");
+    if (rows.some((r) => r.outcome)) throw new HttpError(409, "job_is_closed");
+    return rows;
   }
 
   /** Spread a column back out to 1, 2, 3... when fractional gaps get too small. Rare. */
@@ -165,6 +181,37 @@ export function createJobsService(db: Db) {
         await tx.insert(stageChanges).values({ jobId, fromStageId: job.stageId, toStageId: input.stageId });
       }
       return toCard(row!);
+    }),
+
+    /**
+     * Move many cards to one column, appended at the bottom in their current board
+     * order (left-to-right, then top-to-bottom). Cards already there stay put.
+     */
+    bulkMove: async (userId: string, input: BulkMoveInput) => db.transaction(async (tx) => {
+      await ownedStage(tx, userId, input.stageId);
+      const rows = (await lockActiveJobs(tx, userId, input.jobIds)).filter((r) => r.stageId !== input.stageId);
+      if (!rows.length) return { moved: 0 };
+      const [r] = await tx.select({ m: max(jobs.position) }).from(jobs)
+        .where(and(eq(jobs.stageId, input.stageId), isNull(jobs.outcome)));
+      let next = (r?.m ?? 0) + 1;
+      const now = new Date();
+      for (const row of rows) {
+        await tx.update(jobs).set({ stageId: input.stageId, position: next++, stageEnteredAt: now }).where(eq(jobs.id, row.id));
+      }
+      await tx.insert(stageChanges).values(rows.map((row) => ({
+        jobId: row.id, fromStageId: row.stageId, toStageId: input.stageId, changedAt: now,
+      })));
+      return { moved: rows.length };
+    }),
+
+    bulkClose: async (userId: string, input: BulkCloseInput) => db.transaction(async (tx) => {
+      const rows = await lockActiveJobs(tx, userId, input.jobIds);
+      const now = new Date();
+      await tx.update(jobs).set({ outcome: input.outcome, closedAt: now }).where(inArray(jobs.id, rows.map((r) => r.id)));
+      await tx.insert(stageChanges).values(rows.map((row) => ({
+        jobId: row.id, fromStageId: row.stageId, toStageId: row.stageId, outcome: input.outcome, changedAt: now,
+      })));
+      return { closed: rows.length };
     }),
 
     /** Rejected / ghosted / withdrawn / offer: leaves the board, keeps its stage + history. */
