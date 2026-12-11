@@ -34,6 +34,9 @@ curl -c jar -X POST localhost:3000/api/demo/login && curl -b jar localhost:3000/
 
 # PostgreSQL connection
 docker compose exec db psql -U jt
+
+# UI - Web
+http://localhost:5173/
 ```
 Starts Postgres, waits until it is healthy, applies migrations, resets the demo
 account, then starts the API with hot reload (edit `apps/api/src`, it restarts in the container).
