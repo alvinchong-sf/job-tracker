@@ -6,8 +6,10 @@ import { HttpError } from "./lib/http.js";
 import { demoRouter, requireAuth, type Auth } from "./modules/auth/index.js";
 import { jobsRouter, type JobsService } from "./modules/jobs/index.js";
 import { extractionRouter, type ExtractionService } from "./modules/extraction/index.js";
+import { vaultRouter, type VaultService } from "./modules/vault/index.js";
+import { generationRouter, type GenerationService } from "./modules/generation/index.js";
 
-export type Services = { jobs: JobsService; extraction: ExtractionService };
+export type Services = { jobs: JobsService; extraction: ExtractionService; vault: VaultService; generation: GenerationService };
 
 export function createApp(db: Db, auth: Auth, services: Services): Express {
   const app = express();
@@ -29,6 +31,8 @@ export function createApp(db: Db, auth: Auth, services: Services): Express {
   app.get("/api/me", (req, res) => void res.json(req.user));
   app.use("/api", jobsRouter(services.jobs));
   app.use("/api", extractionRouter(services.extraction));
+  app.use("/api", vaultRouter(services.vault));
+  app.use("/api", generationRouter(services.generation));
 
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof HttpError) return void res.status(err.status).json({ error: err.code, details: err.details });

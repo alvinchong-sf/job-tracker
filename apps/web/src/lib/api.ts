@@ -31,6 +31,9 @@ export function errorMessage(err: unknown): string {
     invalid_input: "Some fields aren't valid.",
     unauthorized: "Your session expired. Please sign in again.",
     payload_too_large: "That paste is too long.",
+    vault_empty: "Add a few entries to your vault first, so Claude has real experience to write about.",
+    generation_failed: "Claude stopped partway through. Try again.",
+    vault_entry_not_found: "That vault entry no longer exists.",
   };
   return messages[err.code] ?? `Request failed (${err.code}).`;
 }

@@ -5,4 +5,6 @@ export const keys = {
   archive: ["archive"] as const,
   job: (id: string) => ["job", id] as const,
   history: (id: string) => ["job", id, "history"] as const,
+  letters: (jobId: string) => ["job", jobId, "letters"] as const,
+  vault: ["vault"] as const,
 };

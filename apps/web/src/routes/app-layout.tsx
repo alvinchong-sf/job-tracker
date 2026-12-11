@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router";
-import { Archive, KanbanSquare, LogOut, Sparkles } from "lucide-react";
+import { Archive, BookOpen, KanbanSquare, LogOut, Sparkles } from "lucide-react";
 import { useMe, useSignOut } from "@/features/auth/queries";
 import { AddJobDialog } from "@/features/jobs/add-job-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +31,7 @@ export function AppLayout() {
         <nav className="flex items-center gap-1">
           <NavLink to="/" end className={nav}><KanbanSquare className="size-4" /> Board</NavLink>
           <NavLink to="/archive" className={nav}><Archive className="size-4" /> Archive</NavLink>
+          <NavLink to="/vault" className={nav}><BookOpen className="size-4" /> Vault</NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {me.data.isDemo && (
