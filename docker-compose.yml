@@ -46,6 +46,16 @@ services:
       - ./packages/shared/src:/repo/packages/shared/src
     depends_on:
       migrate: { condition: service_completed_successfully }
+  
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      API_PROXY_TARGET: http://api:3000
+    ports: ["5173:5173"]
+    volumes:
+      - ./apps/web/src:/repo/apps/web/src
+      - ./packages/shared/src:/repo/packages/shared/src
+    depends_on: [api]
 
 volumes:
   pgdata:
