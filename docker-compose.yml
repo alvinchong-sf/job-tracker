@@ -21,7 +21,7 @@ services:
     environment: &api-env
       DATABASE_URL: postgres://jt:jt@db:5432/jt
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-secret-not-for-production-use}
-      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:5173
       WEB_ORIGIN: http://localhost:5173
       OWNER_EMAIL: ${OWNER_EMAIL:-you@example.com}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-dev-only-demo-password-change-me}
