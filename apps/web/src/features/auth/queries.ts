@@ -24,4 +24,9 @@ export function useSignOut() {
 }
 
 export const signInWithGoogle = () =>
-  authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/` });
+  authClient.signIn.social({
+    provider: "google",
+    callbackURL: `${window.location.origin}/`,
+    // On failure (e.g. a Google account that isn't the owner's), come back here with ?error=...
+    errorCallbackURL: `${window.location.origin}/login`,
+  });

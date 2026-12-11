@@ -1,5 +1,5 @@
-import { Navigate, useNavigate } from "react-router";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { ArrowRight, CircleAlert, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api";
@@ -9,6 +9,8 @@ export function LoginPage() {
   const me = useMe();
   const demo = useDemoLogin();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const authError = params.get("error");
 
   if (me.isSuccess) return <Navigate to="/" replace />;
 
@@ -22,6 +24,17 @@ export function LoginPage() {
             A Kanban board for your job search. Paste a posting and Claude pulls out the details.
           </p>
         </div>
+
+        {authError && (
+          <div role="alert" className="mb-4 flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <p>
+              Google sign-in didn't work. Sign-in is limited to the site owner's account;
+              visitors can use the demo instead.
+              <span className="mt-1 block text-xs text-muted-foreground">Error: {authError}</span>
+            </p>
+          </div>
+        )}
 
         <div className="rounded-xl border bg-card p-6 shadow-sm">
           <Button
