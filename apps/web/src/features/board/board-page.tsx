@@ -10,6 +10,8 @@ import { errorMessage } from "@/lib/api";
 import { useBoard, useMoveJob, type MoveVars } from "@/features/jobs/queries";
 import { Column } from "./column";
 import { isCardData, isColumnData } from "./dnd";
+import { SelectionBar } from "./selection-bar";
+import { useSelection } from "./selection";
 
 export function BoardPage() {
   const board = useBoard();
@@ -28,6 +30,19 @@ export function BoardPage() {
       },
     });
   }, [board.data, move]);
+
+  // Keep the selection honest: forget cards that left the board; clear on Esc and on leaving the page.
+  useEffect(() => {
+    if (board.data) useSelection.getState().retain(new Set(board.data.flatMap((c) => c.cards.map((x) => x.id))));
+  }, [board.data]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Let an open dialog/menu/drawer handle its own Esc first.
+      if (e.key === "Escape" && !document.querySelector("[role=dialog],[role=menu]")) useSelection.getState().clear();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); useSelection.getState().clear(); };
+  }, []);
 
   if (board.isPending) {
     return (
@@ -52,6 +67,7 @@ export function BoardPage() {
       <div className="flex h-full gap-3 overflow-x-auto p-4">
         {board.data.map((col) => <Column key={col.id} column={col} />)}
       </div>
+      <SelectionBar columns={board.data} />
       <Outlet />
     </>
   );

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BoardColumn, CaptureInput, ExtractedJob, Job, JobCard, JobOutcome } from "@jt/shared";
+import type { BoardColumn, BulkCloseInput, BulkMoveInput, CaptureInput, ExtractedJob, Job, JobCard, JobOutcome } from "@jt/shared";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/keys";
 
@@ -108,6 +108,50 @@ export function useCloseJob() {
     },
   });
 }
+
+/** Same result the server produces: appended to the bottom in board order; cards already there stay. */
+export function applyBulkMove(cols: BoardColumn[], { jobIds, stageId }: BulkMoveInput): BoardColumn[] {
+  const ids = new Set(jobIds);
+  const moving = cols.filter((c) => c.id !== stageId).flatMap((c) => c.cards.filter((x) => ids.has(x.id)));
+  const now = new Date().toISOString();
+  return cols.map((col) => {
+    if (col.id === stageId) {
+      return { ...col, cards: [...col.cards, ...moving.map((m) => ({ ...m, stageId, stageEnteredAt: now }))], count: col.count + moving.length };
+    }
+    const cards = col.cards.filter((x) => !ids.has(x.id));
+    return { ...col, cards, count: col.count - (col.cards.length - cards.length) };
+  });
+}
+
+/** Shared shape for both bulk actions: optimistic board update, rollback on error. */
+function useBulk<V extends { jobIds: string[] }, R>(path: string, apply: (cols: BoardColumn[], v: V) => BoardColumn[]) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: V) => api<R>(`/jobs/bulk/${path}`, { body: vars }),
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: keys.board });
+      const previous = qc.getQueryData<BoardColumn[]>(keys.board);
+      if (previous) qc.setQueryData(keys.board, apply(previous, vars));
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => ctx?.previous && qc.setQueryData(keys.board, ctx.previous),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.board });
+      qc.invalidateQueries({ queryKey: keys.archive });
+      qc.invalidateQueries({ queryKey: ["job"] }); // drawers/histories for any of them
+    },
+  });
+}
+
+export const useBulkMove = () => useBulk<BulkMoveInput, { moved: number }>("move", applyBulkMove);
+export const useBulkClose = () =>
+  useBulk<BulkCloseInput, { closed: number }>("close", (cols, { jobIds }) => {
+    const ids = new Set(jobIds);
+    return cols.map((c) => {
+      const cards = c.cards.filter((x) => !ids.has(x.id));
+      return { ...c, cards, count: c.count - (c.cards.length - cards.length) };
+    });
+  });
 
 export const useCapture = () =>
   useMutation({ mutationFn: (input: CaptureInput) => api<CaptureResult>("/captures", { body: input }) });
