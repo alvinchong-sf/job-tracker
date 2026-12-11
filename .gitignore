@@ -1,8 +1,7 @@
 node_modules
 dist
-.env
+.env*
 .output
 .wxt
 jar
 capture.json
-.env.example

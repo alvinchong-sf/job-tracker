@@ -27,10 +27,13 @@ may import another module's table only to declare an FK. Dependencies point
 one way: jobs <- extraction/vault <- generation <- embeddings.
 
 ## Run (only Docker needed)
-```
+```bash
 docker compose up --build
 curl localhost:3000/health      # {"ok":true}
 curl -c jar -X POST localhost:3000/api/demo/login && curl -b jar localhost:3000/api/me
+
+# PostgreSQL connection
+docker compose exec db psql -U jt
 ```
 Starts Postgres, waits until it is healthy, applies migrations, resets the demo
 account, then starts the API with hot reload (edit `apps/api/src`, it restarts in the container).
